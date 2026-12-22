@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>OPERAÇÃO ARENA</title>
+<style>
+:root{--lime:#b8ff42;--cyan:#4de7ff;--panel:rgba(10,18,30,.92);--line:rgba(184,255,66,.35)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08111d;color:#fff;font-family:Arial,Helvetica,sans-serif}
+button,input,select{font:inherit}button{border:0;border-radius:12px;padding:13px 17px;font-weight:900;letter-spacing:.5px;color:#101827;background:var(--lime);cursor:pointer}
+button.secondary{background:#24364d;color:#fff;border:1px solid #49627e}button:active{transform:scale(.97)}
+#game{position:fixed;inset:0;display:none}canvas{display:block}
+#menu{position:fixed;inset:0;overflow:auto;background:radial-gradient(circle at 75% 20%,#24466b 0,#101e33 38%,#070d17 78%);padding:22px}
+.wrap{max-width:900px;margin:0 auto}
+.brand{font-size:clamp(30px,7vw,58px);font-weight:1000;line-height:.95;letter-spacing:-2px;margin:20px 0 8px}
+.brand span{color:var(--lime)}.sub{color:#a8bdd2;margin-bottom:22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0005}
+h2{margin:0 0 14px;font-size:18px;color:var(--lime)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;color:#b9c9da;font-size:12px;font-weight:800;margin-bottom:6px;text-transform:uppercase}
+input,select{width:100%;background:#101d2d;color:#fff;border:1px solid #344a62;border-radius:10px;padding:12px;outline:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.actions button{flex:1;min-width:130px}
+.note{color:#9eb1c5;font-size:12px;line-height:1.5}
+#roomInfo{display:none}.code{font-size:28px;font-weight:1000;letter-spacing:5px;color:var(--cyan)}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+.hudtop{display:flex;justify-content:space-between;padding:14px;gap:8px}
+.pill{background:#07111dcc;border:1px solid #ffffff30;border-radius:12px;padding:9px 12px;font-weight:900}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#fff;box-shadow:0 0 5px #000}
+#crosshair:before{width:2px;height:18px;left:8px}#crosshair:after{height:2px;width:18px;top:8px}
+#bottom{position:absolute;bottom:16px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:end}
+#weapon{background:#07111ddd;border:1px solid #ffffff35;border-radius:12px;padding:10px 13px;font-weight:900}
+#controls{display:flex;gap:10px;pointer-events:auto}
+#controls button{width:66px;height:66px;border-radius:50%;padding:0;font-size:12px}
+#movePad{position:absolute;left:20px;bottom:105px;width:120px;height:120px;border-radius:50%;background:#ffffff16;border:2px solid #ffffff40;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;border-radius:50%;background:#b8ff42bb;left:34px;top:34px}
+#exit{position:fixed;top:12px;left:12px;z-index:5;display:none}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#07111de8;padding:10px 15px;border-radius:10px;display:none;z-index:8}
+@media(max-width:560px){#menu{padding:15px}.grid{grid-template-columns:1fr}.panel{padding:14px}.brand{margin-top:12px}#movePad{width:108px;height:108px;bottom:104px}#stick{left:29px;top:29px}#controls button{width:58px;height:58px}}
+</style>
+</head>
+<body>
+<div id="menu">
+ <div class="wrap">
+  <div class="brand">OPERAÇÃO <span>ARENA</span></div>
+  <div class="sub">Batalhas arcade • Salas personalizadas • Mapas variados</div>
+  <div class="panel">
+   <h2>CRIAR PARTIDA</h2>
+   <div class="grid">
+    <div><label>Nome da sala</label><input id="roomName" maxlength="18" value="Sala do Mn"></div>
+    <div><label>Mapa escolhido pelo criador</label><select id="map"><option value="cidade">Cidade abandonada</option><option value="deserto">Deserto</option><option value="floresta">Floresta</option><option value="base">Base militar</option></select></div>
+    <div><label>Modo de jogo</label><select id="mode"><option>Massacre</option><option>Mata-mata em equipe</option><option>Personalizado</option></select></div>
+    <div><label>Máximo de jogadores</label><select id="maxPlayers"><option>2</option><option selected>4</option><option>8</option><option>12</option></select></div>
+   </div>
+   <div class="actions"><button id="create">CRIAR SALA</button></div>
+   <div id="roomInfo" class="panel">
+    <div class="note">SALA CRIADA • COMPARTILHE O CÓDIGO COM SEUS AMIGOS</div>
+    <div class="code" id="roomCode">----</div>
+    <div id="roomSummary" class="note"></div>
+    <div class="actions"><button id="copy" class="secondary">COPIAR CÓDIGO</button><button id="start">INICIAR PARTIDA</button></div>
+   </div>
+  </div>
+  <div class="panel">
+   <h2>ENTRAR EM UMA SALA</h2>
+   <label>Código da sala</label><input id="joinCode" maxlength="6" placeholder="Digite o código do amigo">
+   <div class="actions"><button id="join" class="secondary">ENTRAR</button></div>
+   <p class="note">Nesta primeira versão, a tela de salas é uma demonstração local. O código ainda não conecta celulares diferentes; a conexão online será adicionada com um servidor multiplayer.</p>
+  </div>
+  <div class="panel">
+   <h2>ARSENAL</h2>
+   <div class="grid">
+    <div><label>Arma equipada</label><select id="weaponSelect"><option>Pistola</option><option>AWM</option><option>UMP</option><option>XM8</option><option>Escopeta 12</option></select></div>
+    <div><label>Controles</label><div class="note">Celular: joystick + botão ATIRAR<br>Computador: WASD + clique</div></div>
+   </div>
+  </div>
+  <p class="note">Protótipo inicial • Gráficos 3D arcade • Sem violência gráfica.</p>
+ </div>
+</div>
+<div id="game"></div>
+<div id="hud">
+ <div class="hudtop"><div class="pill" id="mapHud">MAPA</div><div class="pill">PONTOS: <span id="score">0</span></div><div class="pill" id="time">02:00</div></div>
+ <div id="crosshair"></div>
+ <div id="movePad"><div id="stick"></div></div>
+ <div id="bottom"><div id="weapon">PISTOLA · ∞</div><div id="controls"><button id="jump" class="secondary">PULAR</button><button id="shoot">ATIRAR</button></div></div>
+</div>
+<button id="exit" class="secondary">SAIR</button><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let room=null,scene,camera,renderer,player,targets=[],keys={},score=0,playing=false,move={x:0,y:0},yaw=0,pitch=0,shotCooldown=0,seconds=120,clock;
+const maps={
+ cidade:{sky:0x8eb5cf,ground:0x68746d,blocks:0x8d969b},
+ deserto:{sky:0xe7bd82,ground:0xc6a16b,blocks:0x92714d},
+ floresta:{sky:0x9ac7a1,ground:0x496c43,blocks:0x536b45},
+ base:{sky:0x9baebe,ground:0x555f6d,blocks:0x647589}
+};
+function toast(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(()=>$('toast').style.display='none',2200)}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+$('create').onclick=()=>{
+ room={name:$('roomName').value||'Minha sala',map:$('map').value,mode:$('mode').value,max:$('maxPlayers').value,code:code()};
+ $('roomCode').textContent=room.code;
+ $('roomSummary').textContent=`${room.name} • ${room.mode} • ${room.max} jogadores • Mapa: ${room.map}`;
+ $('roomInfo').style.display='block';toast('Sala criada neste protótipo!');
+};
+$('copy').onclick=()=>{if(room){if(navigator.clipboard)navigator.clipboard.writeText(room.code).then(()=>toast('Código copiado!')).catch(()=>toast('Código: '+room.code));else toast('Código: '+room.code)}};
+$('join').onclick=()=>{let c=$('joinCode').value.trim().toUpperCase();if(c.length<4){toast('Digite um código válido.');return}toast('A conexão online será ativada na próxima etapa.');};
+$('start').onclick=()=>{if(!room)return;startGame()};
+$('exit').onclick=()=>{playing=false;$('game').style.display='none';$('hud').style.display='none';$('exit').style.display='none';$('menu').style.display='block';if(renderer){renderer.dispose();renderer.domElement.remove();renderer=null}};
+function startGame(){
+ if(!window.THREE){toast('Não foi possível carregar o motor 3D. Verifique a internet.');return}
+ $('menu').style.display='none';$('game').style.display='block';$('hud').style.display='block';$('exit').style.display='block';
+ $('mapHud').textContent=room.map.toUpperCase()+' • '+room.mode.toUpperCase();
+ $('weapon').textContent=$('weaponSelect').value.toUpperCase()+' · ∞';
+ score=0;seconds=120;$('score').textContent='0';playing=true;
+ buildWorld();clock=new THREE.Clock();animate();
+}
+function buildWorld(){
+ const T=THREE;scene=new T.Scene();let cfg=maps[room.map];scene.background=new T.Color(cfg.sky);scene.fog=new T.Fog(cfg.sky,28,90);
+ camera=new T.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);camera.position.set(0,1.7,8);
+ renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('game').appendChild(renderer.domElement);
+ scene.add(new T.HemisphereLight(0xffffff,0x344050,2));let sun=new T.DirectionalLight(0xffffff,2.2);sun.position.set(12,22,10);sun.castShadow=true;scene.add(sun);
+ let ground=new T.Mesh(new T.PlaneGeometry(120,120),new T.MeshStandardMaterial({color:cfg.ground,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.08;ground.receiveShadow=true;scene.add(ground);
+ // Arena buildings and cover blocks
+ for(let i=0;i<30;i++){let x=(Math.random()-.5)*62,z=(Math.random()-.5)*62;if(Math.abs(x)<5&&Math.abs(z)<8)continue;
+ let h=1.5+Math.random()*5,w=2+Math.random()*4,d=2+Math.random()*4;
+ let b=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:cfg.blocks,roughness:.9}));b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;scene.add(b)}
+ // Colored markers and arcade target dummies
+ targets=[];
+ for(let i=0;i<9;i++){let g=new T.Group(),x=(Math.random()-.5)*34,z=-10-Math.random()*28;
+ let body=new T.Mesh(new T.CapsuleGeometry(.38,.8,4,8),new T.MeshStandardMaterial({color:0xff8055,roughness:.8}));body.position.y=.8;g.add(body);
+ let head=new T.Mesh(new T.SphereGeometry(.28,12,10),new T.MeshStandardMaterial({color:0xffd3a6}));head.position.y=1.55;g.add(head);
+ g.position.set(x,0,z);scene.add(g);targets.push(g)}
+ player={x:0,z:8,vy:0};camera.position.set(0,1.7,8);yaw=0;pitch=0;
+}
+function shoot(){if(!playing||shotCooldown>0)return;shotCooldown=.25;
+ let dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation),ray=new THREE.Raycaster(camera.position,dir,0,55);
+ let hits=ray.intersectObjects(targets.flatMap(t=>t.children),false);
+ if(hits.length){let target=hits[0].object.parent;scene.remove(target);targets=targets.filter(t=>t!==target);score++;$('score').textContent=score;toast('Alvo atingido! +1 ponto');}
+ else toast('Tente mirar em um alvo!');
+}
+$('shoot').onclick=shoot;
+$('jump').onclick=()=>{if(player&&player.y<=1.71)player.vy=6};
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.code==='Space')$('jump').click()});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let dragging=false,lastX=0,lastY=0;
+$('game').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dragging=true;lastX=e.clientX;lastY=e.clientY});
+window.addEventListener('pointerup',()=>dragging=false);
+window.addEventListener('pointermove',e=>{if(!dragging||!playing)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-1.15,Math.min(1.15,pitch-dy*.003)});
+const pad=$('movePad'),stick=$('stick');let padOn=false;
+pad.addEventListener('pointerdown',e=>{padOn=true;pad.setPointerCapture(e.pointerId);movePad(e)});
+pad.addEventListener('pointermove',e=>{if(padOn)movePad(e)});
+pad.addEventListener('pointerup',()=>{padOn=false;move={x:0,y:0};stick.style.transform='translate(0,0)'});
+function movePad(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=35;if(len>max){dx=dx/len*max;dy=dy/len*max}move={x:dx/max,y:dy/max};stick.style.transform=`translate(${dx}px,${dy}px)`}
+function animate(){if(!playing||!renderer)return;requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);shotCooldown=Math.max(0,shotCooldown-dt);
+ let forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-move.y;
+ let side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+move.x;
+ let speed=8;let dx=(Math.sin(yaw)*forward+Math.cos(yaw)*side)*speed*dt,dz=(-Math.cos(yaw)*forward+Math.sin(yaw)*side)*speed*dt;
+ player.x+=dx;player.z+=dz;player.x=Math.max(-48,Math.min(48,player.x));player.z=Math.max(-48,Math.min(48,player.z));
+ player.vy-=15*dt;player.y+=player.vy*dt;if(player.y<1.7){player.y=1.7;player.vy=0}
+ camera.position.set(player.x,player.y,player.z);camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ targets.forEach((t,i)=>{t.rotation.y=Math.sin(performance.now()*.001+i)*.15});
+ seconds-=dt;if(seconds<=0){seconds=120;toast('Tempo! Nova rodada iniciada.');score=0;$('score').textContent='0'}
+ $('time').textContent='0'+Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0');
+ renderer.render(scene,camera)}
+window.addEventListener('resize',()=>{if(camera&&renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}});
+})();
+</script>
+</body>
+</html>
