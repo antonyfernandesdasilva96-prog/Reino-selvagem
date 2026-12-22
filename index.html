@@ -642,4 +642,22 @@ loop();
 
 document.getElementById("play").onclick=()=>{
   gameStarted=true;
-  document.g
+  document.getElementById("start").style.display="none";
+  showMessage("Bem-vindo ao Reino Selvagem!");
+};
+
+updateStats();
+
+camera.position.set(0,4,8);
+camera.lookAt(0,1,0);
+
+window.addEventListener("resize",()=>{
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+})();
+</script>
+</body>
+</html>
